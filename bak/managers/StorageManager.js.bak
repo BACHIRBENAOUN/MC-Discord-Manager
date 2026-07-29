@@ -1,0 +1,186 @@
+const fs = require("fs");
+const path = require("path");
+
+
+const usersFolder =
+path.join(
+    __dirname,
+    "..",
+    "users"
+);
+
+
+
+if(!fs.existsSync(usersFolder)){
+
+    fs.mkdirSync(usersFolder);
+
+}
+
+
+
+class StorageManager {
+
+
+
+getFile(userId){
+
+return path.join(
+    usersFolder,
+    `${userId}.json`
+);
+
+}
+
+
+
+
+getBots(userId){
+
+
+const file =
+this.getFile(userId);
+
+
+
+if(!fs.existsSync(file)){
+
+return [];
+
+}
+
+
+
+return JSON.parse(
+fs.readFileSync(file)
+);
+
+
+
+}
+
+
+
+
+addBot(userId, botData){
+
+
+const bots =
+this.getBots(userId);
+
+
+
+bots.push(botData);
+
+
+
+fs.writeFileSync(
+
+this.getFile(userId),
+
+JSON.stringify(
+bots,
+null,
+4
+)
+
+);
+
+
+
+}
+
+
+
+
+updateBot(userId,id,data){
+
+
+const bots =
+this.getBots(userId);
+
+
+
+const index =
+bots.findIndex(
+b=>b.id==id
+);
+
+
+
+if(index === -1)
+return false;
+
+
+
+bots[index] = {
+
+...bots[index],
+
+...data
+
+};
+
+
+
+fs.writeFileSync(
+
+this.getFile(userId),
+
+JSON.stringify(
+bots,
+null,
+4
+)
+
+);
+
+
+
+return true;
+
+
+}
+
+
+
+
+deleteBot(userId,id){
+
+
+let bots =
+this.getBots(userId);
+
+
+
+bots =
+bots.filter(
+b=>b.id!=id
+);
+
+
+
+fs.writeFileSync(
+
+this.getFile(userId),
+
+JSON.stringify(
+bots,
+null,
+4
+)
+
+);
+
+
+
+}
+
+
+
+}
+
+
+
+module.exports =
+new StorageManager();

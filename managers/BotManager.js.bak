@@ -1,0 +1,130 @@
+const createMinecraftBot = require("../bots/createMinecraftBot");
+
+
+class BotManager {
+
+
+    constructor(){
+
+        this.bots = new Map();
+
+    }
+
+
+
+    start(botData){
+
+
+        if(this.bots.has(botData.id)){
+
+            return false;
+
+        }
+
+
+
+const bot =
+createMinecraftBot(botData);
+
+this.bots.set(
+    botData.id,
+    bot
+);
+
+// إذا خرج البوت نحذفه من الذاكرة
+bot.once("end",()=>{
+
+    this.bots.delete(
+        botData.id
+    );
+
+});
+
+return true;
+    }
+
+
+
+
+
+stop(id){
+
+    const bot =
+    this.bots.get(id);
+
+    if(!bot){
+
+        console.log(
+            "البوت غير موجود"
+        );
+
+        return false;
+
+    }
+
+    try{
+
+     bot.end(
+    "Stopped by manager"
+   );
+
+    }catch(e){
+
+        console.log(e.message);
+
+    }
+
+    bot.once("end",()=>{
+
+        this.bots.delete(id);
+
+    });
+
+    return true;
+
+}
+
+
+
+
+
+restart(botData){
+
+    this.stop(
+        botData.id
+    );
+
+    setTimeout(()=>{
+
+        if(!this.bots.has(botData.id)){
+
+            this.start(
+                botData
+            );
+
+        }
+
+    },3500);
+
+    return true;
+
+}
+
+
+
+
+
+    get(id){
+
+        return this.bots.get(id);
+
+    }
+
+
+
+
+}
+
+
+
+module.exports = new BotManager();

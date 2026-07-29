@@ -1,0 +1,649 @@
+const {
+    ActionRowBuilder,
+    StringSelectMenuBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    EmbedBuilder
+} = require("discord.js");
+const fs = require("fs");
+const path = require("path");
+
+function buildBotPanel(bot){
+
+    const embed =
+    new EmbedBuilder()
+
+    .setColor(
+        bot.status === "online"
+        ? "#2ecc71"
+        : "#00bfff"
+    )
+
+    .setTitle(`<:bot:1530525453637390347> ${bot.name} <:verification:1530525512332611684>`)
+
+    .setDescription(
+
+` السيرفر <:server:1530524602139283597> :
+\`${bot.host}:${bot.port}\`
+
+📦 الإصدار:
+${bot.version || "Auto"}
+
+📊 الحالة:
+${bot.status === "online"
+? "<:online:1530532147000115334>"
+: "<:Offline:1530532383898734654>"}`
+
+    );
+
+    let rows = [];
+
+    if(bot.status === "online"){
+
+        rows = [
+
+            new ActionRowBuilder()
+
+            .addComponents(
+
+                new ButtonBuilder()
+
+                .setCustomId(`stop_${bot.id}`)
+
+                .setLabel(" ")
+                .setEmoji("1530480955175735398")
+
+                .setStyle(ButtonStyle.Danger),
+
+                new ButtonBuilder()
+
+                .setCustomId(`restart_${bot.id}`)
+
+                .setLabel(" ")
+                .setEmoji("1530482928419864657")
+
+                .setStyle(ButtonStyle.Primary)
+
+            )
+
+        ];
+
+    }else{
+
+        rows = [
+
+            new ActionRowBuilder()
+
+            .addComponents(
+
+                new ButtonBuilder()
+
+               .setCustomId(`start_${bot.id}`)
+               .setEmoji("1530481169911644253")
+               .setLabel(" ")
+               .setStyle(ButtonStyle.Success)
+            ),
+
+            new ActionRowBuilder()
+
+            .addComponents(
+
+                new ButtonBuilder()
+
+                .setCustomId(`edit_${bot.id}`)
+
+                .setLabel(" ")
+                .setEmoji("1530483012163338340")
+
+                .setStyle(ButtonStyle.Secondary),
+
+                new ButtonBuilder()
+
+                .setCustomId(`delete_${bot.id}`)
+
+                .setLabel(" ")
+                .setEmoji("1530480119561584671")
+
+                .setStyle(ButtonStyle.Danger)
+
+            )
+
+        ];
+
+    }
+
+    return {
+
+        embeds:[embed],
+
+        components:rows
+
+    };
+
+}
+
+const Storage = require("../managers/StorageManager");
+
+
+module.exports = async (client, interaction) => {
+
+
+try {
+
+
+
+/*
+========================
+SLASH COMMANDS
+========================
+*/
+
+if(interaction.isChatInputCommand()){
+
+
+    const command =
+    client.commands.get(
+        interaction.commandName
+    );
+
+
+    if(!command) return;
+
+
+    return command.execute(
+        interaction
+    );
+
+
+}
+
+
+
+
+/*
+========================
+BUTTONS
+========================
+*/
+
+if(interaction.isButton()){
+
+    // فتح Create Bot
+
+    if(interaction.customId === "create_bot"){
+
+        const modal =
+        require("../modals/createBotModal");
+
+        return modal(
+            client,
+            interaction
+        );
+
+    }
+
+
+    // My Bots
+
+    if(interaction.customId === "my_bots"){
+
+        const myBots =
+        require("../buttons/my_bots");
+
+        return myBots(
+            client,
+            interaction
+        );
+
+    }
+
+    // Settings
+
+    if(interaction.customId === "settings"){
+
+        return interaction.reply({
+
+            content:"⚙️ الإعدادات قيد التطوير",
+
+            ephemeral:true
+
+        });
+
+    }
+
+
+
+    // Delete Bot
+
+if(interaction.customId.startsWith("delete_")){
+
+    const id =
+    interaction.customId.replace(
+        "delete_",
+        ""
+    );
+
+    return interaction.update({
+
+        content:"⚠️ هل أنت متأكد من حذف هذا البوت؟",
+
+        embeds:[],
+
+        components:[
+
+            new ActionRowBuilder()
+
+            .addComponents(
+
+                new ButtonBuilder()
+
+                .setCustomId(`confirm_delete_${id}`)
+
+                .setLabel(" ")
+                .setEmoji("1530486334786109551")
+                .setStyle(ButtonStyle.Danger),
+
+                new ButtonBuilder()
+
+                .setCustomId("cancel_delete")
+
+                .setLabel(" ")
+                .setEmoji("1530486416222715988")
+                .setStyle(ButtonStyle.Secondary)
+
+            )
+
+        ]
+
+    });
+
+}
+
+// Confirm Delete
+
+if(interaction.customId.startsWith("confirm_delete_")){
+
+    const id =
+    interaction.customId.replace(
+        "confirm_delete_",
+        ""
+    );
+
+    Storage.deleteBot(
+        interaction.user.id,
+        id
+    );
+
+    await interaction.update({
+
+        content:"🗑️ تم حذف البوت بنجاح.",
+
+        embeds:[],
+
+        components:[]
+
+    });
+
+    setTimeout(async()=>{
+
+        try{
+
+            await interaction.deleteReply();
+
+        }catch{}
+
+    },3000);
+
+    return;
+
+}
+
+    // Cancel Delete
+
+    if(interaction.customId === "cancel_delete"){
+
+        return interaction.update({
+
+            content:"❎ تم إلغاء الحذف.",
+
+            embeds:[],
+
+            components:[]
+
+        });
+
+    }
+
+
+
+    // Edit Bot
+
+    if(interaction.customId.startsWith("edit_")){
+
+        return interaction.reply({
+
+            content:"✏️ نظام التعديل سنضيفه في الخطوة القادمة.",
+
+            ephemeral:true
+
+        });
+
+    }
+
+
+/*
+========================
+BOT CONTROL
+========================
+*/
+
+if(interaction.customId.startsWith("start_")){
+
+    const id =
+    interaction.customId.replace(
+        "start_",
+        ""
+    );
+
+    const bots =
+    Storage.getBots(
+        interaction.user.id
+    );
+
+    const botData =
+    bots.find(
+        b=>b.id===id
+    );
+
+    if(!botData){
+
+        return interaction.reply({
+
+            content:"❌ البوت غير موجود",
+
+            ephemeral:true
+
+        });
+
+    }
+
+    const BotManager =
+    require("../managers/BotManager");
+
+    BotManager.start(botData);
+
+    Storage.updateBot(
+        interaction.user.id,
+        id,
+        {
+            status:"online"
+        }
+    );
+
+    const updatedBot =
+    Storage.getBots(interaction.user.id)
+    .find(b=>b.id===id);
+
+    return interaction.update(
+        buildBotPanel(updatedBot)
+    );
+
+}
+
+
+
+if(interaction.customId.startsWith("stop_")){
+
+    const id =
+    interaction.customId.replace(
+        "stop_",
+        ""
+    );
+
+    const BotManager =
+    require("../managers/BotManager");
+
+    BotManager.stop(id);
+
+    Storage.updateBot(
+        interaction.user.id,
+        id,
+        {
+            status:"offline"
+        }
+    );
+
+    const updatedBot =
+    Storage.getBots(interaction.user.id)
+    .find(b=>b.id===id);
+
+    return interaction.update(
+        buildBotPanel(updatedBot)
+    );
+
+}
+
+
+
+if(interaction.customId.startsWith("restart_")){
+
+    const id =
+    interaction.customId.replace(
+        "restart_",
+        ""
+    );
+
+    const bots =
+    Storage.getBots(
+        interaction.user.id
+    );
+
+    const botData =
+    bots.find(
+        b=>b.id===id
+    );
+
+    if(!botData){
+
+        return interaction.reply({
+
+            content:"❌ البوت غير موجود",
+
+            ephemeral:true
+
+        });
+
+    }
+
+    const BotManager =
+    require("../managers/BotManager");
+
+    BotManager.restart(botData);
+
+    Storage.updateBot(
+        interaction.user.id,
+        id,
+        {
+            status:"online"
+        }
+    );
+
+    const updatedBot =
+    Storage.getBots(interaction.user.id)
+    .find(b=>b.id===id);
+
+    return interaction.update(
+        buildBotPanel(updatedBot)
+    );
+
+}
+
+}
+
+/*
+========================
+MODAL
+========================
+*/
+
+if(interaction.isModalSubmit()){
+
+    if(interaction.customId === "create_bot_modal"){
+
+        const createBotSubmit =
+        require("../modals/createBotSubmit");
+
+        return createBotSubmit(
+            client,
+            interaction
+        );
+
+    }
+
+}
+
+
+
+/*
+========================
+SELECT MENU
+========================
+*/
+
+if(interaction.isStringSelectMenu()){
+
+    if(interaction.customId === "bot_select"){
+
+        const botId =
+        interaction.values[0];
+
+        const bots =
+        Storage.getBots(
+            interaction.user.id
+        );
+
+        const bot =
+        bots.find(
+            b=>b.id===botId
+        );
+
+        if(!bot){
+
+            return interaction.update({
+
+                content:"❌ البوت غير موجود",
+
+                components:[]
+
+            });
+
+        }
+return interaction.update(
+    buildBotPanel(bot)
+);
+
+    }
+
+    if(interaction.customId.startsWith("auth_")){
+
+        const data =
+        interaction.customId
+        .replace("auth_","")
+        .split("_");
+
+        const ip =
+        data[0];
+
+        const port =
+        data[1];
+
+        const auth =
+        interaction.values[0];
+
+        const temp =
+        client.createBotCache?.get(
+            interaction.user.id
+        );
+
+        Storage.addBot(
+
+            interaction.user.id,
+
+            {
+
+                id:
+                Date.now().toString(),
+
+                owner:
+                interaction.user.id,
+
+                name:
+                temp?.botName || "D7OGRA_bot",
+
+                host:
+                ip,
+
+                port:
+                Number(port),
+
+                version:
+                temp?.version || false,
+
+                auth:
+                auth,
+
+                status:
+                "offline"
+
+            }
+
+        );
+
+        client.createBotCache?.delete(
+            interaction.user.id
+        );
+
+        return interaction.update({
+
+            content:
+
+`✅ تم إنشاء البوت
+
+🌐 ${ip}:${port}
+
+🤖 ${temp?.botName || "D7OGRA_bot"}
+
+📦 الإصدار: ${temp?.version || "Auto"}
+
+🔐 ${auth==="offline" ? "🟡 مكرر" : "🟢 أصلية"}`,
+
+            components:[]
+
+        });
+
+    }
+
+}
+
+
+
+} catch(err){
+
+    console.log(err);
+
+    if(!interaction.replied){
+
+        interaction.reply({
+
+            content:"❌ حدث خطأ في البوت",
+
+            ephemeral:true
+
+        }).catch(()=>{});
+
+    }
+
+}
+};
+
+
