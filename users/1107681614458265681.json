@@ -7,7 +7,12 @@
         "port": 25647,
         "version": "1.21.11",
         "auth": "offline",
-        "status": "offline"
+        "status": "offline",
+        "settings": {
+            "controlMode": "owner",
+            "ownerMinecraft": "",
+            "allowedPlayers": []
+        }
     },
     {
         "id": "1785011621233",
@@ -17,7 +22,12 @@
         "port": 25647,
         "version": "1.21.11",
         "auth": "offline",
-        "status": "online"
+        "status": "online",
+        "settings": {
+            "controlMode": "owner",
+            "ownerMinecraft": "D7OGRA",
+            "allowedPlayers": []
+        }
     },
     {
         "id": "1785099020730",
@@ -27,17 +37,12 @@
         "port": 25565,
         "version": "1.21.11",
         "auth": "offline",
-        "status": "offline"
-    },
-    {
-        "id": "1785103136516",
-        "owner": "1107681614458265681",
-        "name": "Afk_bot",
-        "host": "ggcraftgg.aternos.me",
-        "port": 25565,
-        "version": "1.21.11",
-        "auth": "offline",
-        "status": "offline"
+        "status": "offline",
+        "settings": {
+            "controlMode": "owner",
+            "ownerMinecraft": "",
+            "allowedPlayers": []
+        }
     },
     {
         "id": "1785269935301",
@@ -47,6 +52,26 @@
         "port": 25565,
         "version": "1.21.11",
         "auth": "offline",
-        "status": "online"
+        "status": "online",
+        "settings": {
+            "controlMode": "owner",
+            "ownerMinecraft": "D7OGRA",
+            "allowedPlayers": []
+        }
+    },
+    {
+        "id": "1786024417524",
+        "owner": "1107681614458265681",
+        "name": "GGcraft",
+        "host": "7ogra.aternos.me",
+        "port": 25565,
+        "version": "1.21.11",
+        "auth": "offline",
+        "status": "online",
+        "settings": {
+            "controlMode": "owner",
+            "ownerMinecraft": "D7OGRA",
+            "allowedPlayers": []
+        }
     }
 ]

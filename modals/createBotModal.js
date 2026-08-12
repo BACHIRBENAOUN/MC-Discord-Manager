@@ -18,18 +18,17 @@ module.exports = async (client, interaction) => {
         .setStyle(TextInputStyle.Short)
         .setRequired(false);
 
-    const ip = new TextInputBuilder()
-        .setCustomId("ip")
-        .setLabel("Server IP")
-        .setPlaceholder("play.server.com")
+    const ownerMinecraft = new TextInputBuilder()
+        .setCustomId("ownerMinecraft")
+        .setLabel("اسمك في Minecraft")
+        .setPlaceholder("مثال: D7OGRA")
         .setStyle(TextInputStyle.Short)
         .setRequired(true);
 
-    const port = new TextInputBuilder()
-        .setCustomId("port")
-        .setLabel("Server Port")
-        .setPlaceholder("25565")
-        .setValue("")
+    const ip = new TextInputBuilder()
+        .setCustomId("ip")
+        .setLabel("Server IP")
+        .setPlaceholder("play.server.com:25565")
         .setStyle(TextInputStyle.Short)
         .setRequired(true);
 
@@ -42,8 +41,8 @@ module.exports = async (client, interaction) => {
 
     modal.addComponents(
         new ActionRowBuilder().addComponents(botName),
+        new ActionRowBuilder().addComponents(ownerMinecraft),
         new ActionRowBuilder().addComponents(ip),
-        new ActionRowBuilder().addComponents(port),
         new ActionRowBuilder().addComponents(version)
     );
 

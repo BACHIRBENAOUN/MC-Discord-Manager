@@ -46,29 +46,51 @@ class StorageManager {
 
     }
 
-    getBots(userId) {
+      getBots(userId) {
 
-        const file =
-        this.getFile(userId);
+          const file = this.getFile(userId);
 
-        if (!fs.existsSync(file)) {
+          if (!fs.existsSync(file)) {
+              return [];
+          }
 
-            return [];
+          const bots = JSON.parse(fs.readFileSync(file));
 
-        }
+          let changed = false;
 
-        return JSON.parse(
-            fs.readFileSync(file)
-        );
+          for (const bot of bots) {
+              if (!bot.settings) {
+                  bot.settings = {
+                      controlMode: "owner",
+                      ownerMinecraft: "",
+                      allowedPlayers: []
+                  };
+                  changed = true;
+              }
+          }
 
-    }
+          if (changed) {
+              fs.writeFileSync(file, JSON.stringify(bots, null, 4));
+          }
+
+          return bots;
+
+      }
 
     addBot(userId, botData) {
 
         const bots =
         this.getBots(userId);
 
-        bots.push(botData);
+  bots.push({
+    ...botData,
+    settings: {
+      controlMode: "owner",
+      ownerMinecraft: "",
+      allowedPlayers: [],
+      ...botData.settings
+    }
+  });
 
         fs.writeFileSync(
 

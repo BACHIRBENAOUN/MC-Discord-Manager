@@ -27,7 +27,7 @@ function buildBotPanel(bot){
  ***version*** <:version:1530614128668971170> :
 ⠀⠀⠀⠀⠀⠀⠀⠀\`${bot.version || "Auto"}\`
  ***status*** <:status:1530614530504392926> :
-# ⠀⠀⠀⠀⠀⠀ ${bot.status === "online"
+// ⠀⠀⠀⠀⠀⠀ ${bot.status === "online"
 
 ? "<:online:1530532147000115334>"
 : "<:Offline:1530532383898734654>"
@@ -119,6 +119,8 @@ module.exports = async (client, interaction) => {
 
 
 try {
+console.log("CUSTOM ID:", interaction.customId);
+console.log("INTERACTION:", interaction.type);
 
 
 
@@ -156,6 +158,51 @@ BUTTONS
 ========================
 */
 
+if (interaction.isStringSelectMenu()) {
+
+    if (interaction.customId === "bot_select") {
+        const id = interaction.values[0];
+        const bot = Storage.getBots(interaction.user.id).find(b => String(b.id) === String(id));
+        if (!bot) {
+            return interaction.reply({
+                content: "❌ البوت غير موجود.",
+                ephemeral: true
+            });
+        }
+        return interaction.update(buildBotPanel(bot));
+    }
+
+    if (interaction.customId === "settings_select_bot") {
+
+        const id = interaction.values[0];
+        const botData = Storage.getBots(interaction.user.id).find(b => String(b.id) === String(id));
+
+        if (!botData) {
+            return interaction.reply({
+                content:"❌ البوت غير موجود.",
+                ephemeral:true
+            });
+        }
+
+        const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+
+        const row1 = new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId(`settings_mode_${id}`).setLabel("👤 وضع التحكم").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`settings_owner_${id}`).setLabel("🎮 اسم المالك").setStyle(ButtonStyle.Secondary)
+        );
+
+        const row2 = new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId(`settings_players_${id}`).setLabel("➕ اللاعبين المسموح لهم").setStyle(ButtonStyle.Success),
+            new ButtonBuilder().setCustomId(`panel_${id}`).setLabel("⬅ رجوع").setStyle(ButtonStyle.Danger)
+        );
+
+        return interaction.update({
+            content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+            components: [row1, row2]
+        });
+    }
+}
+
 if(interaction.isButton()){
 
     // فتح Create Bot
@@ -173,6 +220,7 @@ if(interaction.isButton()){
     }
 
 
+
     // My Bots
 
     if(interaction.customId === "my_bots"){
@@ -187,19 +235,292 @@ if(interaction.isButton()){
 
     }
 
-// Settings
+// SETTINGS
 
-if(interaction.customId === "settings"){
+// soon
+
+// SETTINGS MODE
+
+if (interaction.customId.startsWith("settings_mode_")) {
+
+    const id = interaction.customId.replace("settings_mode_", "");
+
+    const {
+        ActionRowBuilder,
+        StringSelectMenuBuilder
+    } = require("discord.js");
+
+    const row = new ActionRowBuilder().addComponents(
+
+        new StringSelectMenuBuilder()
+            .setCustomId(`settings_mode_select_${id}`)
+            .setPlaceholder("اختر وضع التحكم")
+            .addOptions(
+                {
+                    label: "👑 المالك فقط",
+                    value: "owner"
+                },
+                {
+                    label: "👥 القائمة البيضاء",
+                    value: "whitelist"
+                },
+                {
+                    label: "🌍 الجميع",
+                    value: "everyone"
+                }
+            )
+
+    );
 
     return interaction.reply({
 
-        content:"⚙️ الإعدادات قيد التطوير",
+        content: "👤 اختر وضع التحكم",
 
-        ephemeral:true
+        components: [row],
+
+        ephemeral: true
 
     });
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
+
+if (
+    interaction.isStringSelectMenu() &&
+    interaction.customId.startsWith("settings_mode_select_")
+) {
+
+    const id = interaction.customId.replace(
+        "settings_mode_select_",
+        ""
+    );
+
+    const mode = interaction.values[0];
+
+    const bot = Storage
+        .getBots(interaction.user.id)
+        .find(b => String(b.id) === String(id));
+
+    if (!bot) {
+        return interaction.reply({
+            content: "❌ البوت غير موجود.",
+            ephemeral: true
+        });
+    }
+
+    Storage.updateBot(
+
+        interaction.user.id,
+
+        id,
+
+        {
+
+            settings: {
+
+                ...bot.settings,
+
+                controlMode: mode
+
+            }
+
+        }
+
+    );
+
+return interaction.update({
+    content: `✅ تم تغيير وضع التحكم إلى: ${mode}`,
+    components: []
+});
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+
+// =========================
+// OWNER NAME
+// =========================
+
+if (interaction.customId.startsWith("settings_owner_")) {
+
+    const id = interaction.customId.replace("settings_owner_", "");
+
+    const {
+        ModalBuilder,
+        TextInputBuilder,
+        TextInputStyle,
+        ActionRowBuilder
+    } = require("discord.js");
+
+    const modal = new ModalBuilder()
+        .setCustomId(`owner_modal_${id}`)
+        .setTitle("🎮 اسم المالك");
+
+    const input = new TextInputBuilder()
+        .setCustomId("owner_name")
+        .setLabel("اسمك داخل اللعبة")
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(input)
+    );
+
+    return interaction.showModal(modal);
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+if (
+    interaction.isModalSubmit() &&
+    interaction.customId.startsWith("owner_modal_")
+) {
+
+    const id = interaction.customId.replace(
+        "owner_modal_",
+        ""
+    );
+
+    const owner =
+        interaction.fields.getTextInputValue("owner_name");
+
+    const bot = Storage
+        .getBots(interaction.user.id)
+        .find(b => String(b.id) === String(id));
+
+    if (!bot) {
+        return interaction.reply({
+            content: "❌ البوت غير موجود.",
+            ephemeral: true
+        });
+    }
+
+    Storage.updateBot(
+        interaction.user.id,
+        id,
+        {
+            settings: {
+                ...bot.settings,
+                ownerMinecraft: owner
+            }
+        }
+    );
+
+    return interaction.reply({
+        content: `✅ تم حفظ اسم المالك: ${owner}`,
+        ephemeral: true
+    });
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+// =========================
+// ALLOWED PLAYERS
+// =========================
+
+if (interaction.customId.startsWith("settings_players_")) {
+
+    const id = interaction.customId.replace(
+        "settings_players_",
+        ""
+    );
+
+    const {
+        ModalBuilder,
+        TextInputBuilder,
+        TextInputStyle,
+        ActionRowBuilder
+    } = require("discord.js");
+
+    const modal = new ModalBuilder()
+        .setCustomId(`players_modal_${id}`)
+        .setTitle("➕ اللاعبين المسموح لهم");
+
+    const input = new TextInputBuilder()
+        .setCustomId("players")
+        .setLabel("اسم واحد أو أكثر (افصل بينهم بفاصلة ,)")
+        .setStyle(TextInputStyle.Paragraph)
+        .setPlaceholder("Steve, Alex, D7OGRA")
+        .setRequired(true);
+
+    modal.addComponents(
+        new ActionRowBuilder().addComponents(input)
+    );
+
+    return interaction.showModal(modal);
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+if (
+    interaction.isModalSubmit() &&
+    interaction.customId.startsWith("players_modal_")
+) {
+
+    const id = interaction.customId.replace(
+        "players_modal_",
+        ""
+    );
+
+    const players = interaction.fields
+        .getTextInputValue("players")
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean);
+
+    const bot = Storage
+        .getBots(interaction.user.id)
+        .find(b => String(b.id) === String(id));
+
+    if (!bot) {
+        return interaction.reply({
+            content: "❌ البوت غير موجود.",
+            ephemeral: true
+        });
+    }
+
+    Storage.updateBot(
+        interaction.user.id,
+        id,
+        {
+            settings: {
+                ...bot.settings,
+                allowedPlayers: players
+            }
+        }
+    );
+
+    return interaction.reply({
+
+        content:
+`✅ تم حفظ القائمة البيضاء.
+
+عدد اللاعبين:
+${players.length}
+
+الأسماء:
+${players.join(", ")}`,
+
+        ephemeral: true
+
+    });
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+
 
 // Help
 
@@ -212,7 +533,7 @@ if(interaction.customId === "help"){
     .setTitle("<:help:1530480525788319865> مركز المساعدة")
 
     .setDescription(`
-# دليل المساعدة والدعم
+// دليل المساعدة والدعم
 **كل ما تحتاج معرفته عن البوت**
 
 ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
@@ -284,52 +605,34 @@ if(interaction.customId === "help"){
 
     });
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
     // Delete Bot
 
-if(interaction.customId.startsWith("delete_")){
+if (interaction.customId.startsWith("delete_")) {
 
-    const id =
-    interaction.customId.replace(
-        "delete_",
-        ""
-    );
+    const id = interaction.customId.replace("delete_", "");
 
     return interaction.update({
-
-        content:"⚠️ هل أنت متأكد من حذف هذا البوت؟",
-
-        embeds:[],
-
-        components:[
-
-            new ActionRowBuilder()
-
-            .addComponents(
+        content: "⚠️ هل أنت متأكد من حذف هذا البوت؟",
+        embeds: [],
+        components: [
+            new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId(`confirm_delete_${id}`)
+                    .setLabel("✅ نعم")
+                    .setStyle(ButtonStyle.Danger),
 
                 new ButtonBuilder()
-
-                .setCustomId(`confirm_delete_${id}`)
-
-                .setLabel(" ")
-                .setEmoji("1530486334786109551")
-                .setStyle(ButtonStyle.Danger),
-
-                new ButtonBuilder()
-
-                .setCustomId("cancel_delete")
-
-                .setLabel(" ")
-                .setEmoji("1530486416222715988")
-                .setStyle(ButtonStyle.Secondary)
-
+                    .setCustomId("my_bots")
+                    .setLabel("❌ لا")
+                    .setStyle(ButtonStyle.Secondary)
             )
-
         ]
-
     });
-
 }
 
 // Confirm Delete
@@ -369,21 +672,17 @@ if(interaction.customId.startsWith("confirm_delete_")){
 
     return;
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
     // Cancel Delete
 
     if(interaction.customId === "cancel_delete"){
 
-        return interaction.update({
+console.log("UPDATE MENU...");
 
-            content:"❎ تم إلغاء الحذف.",
-
-            embeds:[],
-
-            components:[]
-
-        });
 
     }
 
@@ -468,6 +767,9 @@ Storage.updateBot(
         buildBotPanel(updatedBot)
     );
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
 
@@ -507,6 +809,9 @@ setTimeout(()=>{
 
 return interaction.deferUpdate();
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
 
@@ -558,13 +863,13 @@ if(interaction.customId.startsWith("restart_")){
     Storage.getBots(interaction.user.id)
     .find(b=>b.id===id);
 
-    return interaction.update(
-        buildBotPanel(updatedBot)
-    );
-
+    return interaction.update(buildBotPanel(updatedBot));
+} // end restart
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
-}
 
 /*
 ========================
@@ -586,6 +891,56 @@ if(interaction.isModalSubmit()){
 
     }
 
+if (
+    interaction.isModalSubmit() &&
+    interaction.customId.startsWith("owner_modal_")
+) {
+
+    const id = interaction.customId.replace("owner_modal_", "");
+
+    const owner =
+    interaction.fields.getTextInputValue("owner_name");
+
+    const bot =
+    Storage.getBots(interaction.user.id)
+    .find(b => b.id === id);
+
+    Storage.updateBot(
+
+        interaction.user.id,
+
+        id,
+
+        {
+
+            settings: {
+
+                ...bot.settings,
+
+                ownerMinecraft: owner
+
+            }
+
+        }
+
+    );
+
+    return interaction.reply({
+
+        content:`✅ تم حفظ اسم المالك: ${owner}`,
+
+        ephemeral:true
+
+    });
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
+}
+
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
 
@@ -615,13 +970,8 @@ if(interaction.isStringSelectMenu()){
 
         if(!bot){
 
-            return interaction.update({
+console.log("UPDATE MENU...");
 
-                content:"❌ البوت غير موجود",
-
-                components:[]
-
-            });
 
         }
 return interaction.update(
@@ -657,15 +1007,12 @@ if(duplicate){
         interaction.user.id
     );
 
+console.log("UPDATE MENU...");
+
+
     return interaction.update({
-
-        content:
-"❌ يوجد بالفعل بوت بنفس الاسم على هذا السيرفر.\n✏️ يرجى اختيار اسم آخر.",
-
-        components:[]
-
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
     });
-
 }
 
         Storage.addBot(
@@ -706,26 +1053,14 @@ if(duplicate){
             interaction.user.id
         );
 
-        return interaction.update({
+console.log("UPDATE MENU...");
 
-            content:
-
-`✅ تم إنشاء البوت
-
-🌐 ${ip}:${port}
-
-🤖 ${temp?.botName || "D7OGRA_bot"}
-
-📦 الإصدار: ${temp?.version || "Auto"}
-
-🔐 ${auth==="offline" ? "🟡 مكرر" : "🟢 أصلية"}`,
-
-            components:[]
-
-        });
 
     }
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 
 
@@ -746,6 +1081,9 @@ if(duplicate){
 
     }
 
+    return interaction.update({
+        content: `⚙️ إعدادات البوت\n\nاختر الشيء الذي تريد تعديله.`,
+    });
 }
 };
 

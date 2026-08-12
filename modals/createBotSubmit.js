@@ -5,13 +5,21 @@ module.exports = async (client, interaction) => {
     let botName =
     interaction.fields.getTextInputValue("botName").trim();
 
-    const ip =
-    interaction.fields.getTextInputValue("ip").trim();
+    const ownerMinecraft =
+    interaction.fields.getTextInputValue("ownerMinecraft").trim();
 
-    const port =
-    Number(
-        interaction.fields.getTextInputValue("port")
-    );
+
+const address =
+interaction.fields.getTextInputValue("ip").trim();
+
+let host = address;
+let port = 25565;
+
+if (address.includes(":")) {
+    const parts = address.split(":");
+    host = parts[0].trim();
+    port = Number(parts[1]) || 25565;
+}
 
     let version =
     interaction.fields.getTextInputValue("version").trim();
@@ -24,11 +32,11 @@ module.exports = async (client, interaction) => {
 
     // منع إنشاء بوت بنفس الاسم ونفس السيرفر
     if(
-        Storage.botExists(
-            ip,
-            port,
-            botName
-        )
+          Storage.botExists(
+              host,
+              port,
+              botName
+          )
     ){
 
         return interaction.reply({
@@ -54,7 +62,7 @@ module.exports = async (client, interaction) => {
 
             name: botName,
 
-            host: ip,
+            host: host,
 
             port: port,
 
@@ -62,7 +70,13 @@ module.exports = async (client, interaction) => {
 
             auth: "offline",
 
-            status: "offline"
+            status: "offline",
+
+            settings: {
+                ownerMinecraft: ownerMinecraft,
+                controlMode: "owner",
+                allowedPlayers: []
+            }
 
         }
 
@@ -73,7 +87,7 @@ module.exports = async (client, interaction) => {
         content:
 `✅ تم إنشاء البوت
 
-🌐 ${ip}:${port}
+🌐 ${host}:${port}
 
 🤖 ${botName}
 

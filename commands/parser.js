@@ -13,19 +13,181 @@ const blocks = {
 
 module.exports = function parseCommand(message) {
 
-  message = message.trim();
+  message = String(message || "")
+    .trim()
+    .toLowerCase();
 
-  if (message.includes("تعال") || message.includes("اتبعني"))
-    return { action: "follow" };
+  /*
+   * ==========================
+   * FOLLOW
+   * ==========================
+   */
+  if (
+    message.includes("تعال") ||
+    message.includes("اتبعني") ||
+    message.includes("come") ||
+    message.includes("come here") ||
+    message.includes("arwa7") ||
+    message.includes("ارواح")
+  ) {
+    return {
+      action: "follow"
+    };
+  }
 
-  if (message.includes("وقف") || message.includes("اوقف"))
-    return { action: "stop" };
 
-  const countMatch = message.match(/\d+/);
-  const count = countMatch ? parseInt(countMatch[0]) : 1;
+  /*
+   * ==========================
+   * STOP
+   * ==========================
+   */
+  if (
+    message.includes("وقف") ||
+    message.includes("اوقف") ||
+    message.includes("stop")
+  ) {
+    return {
+      action: "stop"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * AFK
+   *
+   * أمثلة:
+   * افك
+   * افك هنا
+   * afk
+   * afk here
+   * احفظ المكان
+   * ==========================
+   */
+  if (
+    message === "افك" ||
+    message === "afk" ||
+    message.includes("افك هنا") ||
+    message.includes("afk here") ||
+    message.includes("احفظ المكان")
+  ) {
+    return {
+      action: "afk_here"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * STAY
+   * ==========================
+   */
+  if (
+    message.includes("ابق") ||
+    message.includes("خليك") ||
+    message === "stay"
+  ) {
+    return {
+      action: "stay"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * SLEEP
+   * ==========================
+   */
+  if (
+      message.includes("نام") ||
+      message.includes("ارقد") ||
+      message === "ar9d" ||
+      message === "sleep"
+    ) {
+    return {
+      action: "sleep"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * BOAT
+   * ==========================
+   */
+  if (
+    message.includes("قارب") ||
+    message === "boat"
+  ) {
+    return {
+      action: "boat"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * MINECART
+   * ==========================
+   */
+  if (
+    message.includes("عربة") ||
+    message.includes("minecart")
+  ) {
+    return {
+      action: "minecart"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * STORE
+   * ==========================
+   */
+  if (
+    message.includes("خزن") ||
+    message.includes("صندوق") ||
+    message === "store"
+  ) {
+    return {
+      action: "store"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * COLLECT
+   * ==========================
+   */
+  if (
+    message.includes("اجمع") ||
+    message === "collect"
+  ) {
+    return {
+      action: "collect"
+    };
+  }
+
+
+  /*
+   * ==========================
+   * MINE
+   * ==========================
+   */
+  const countMatch =
+    message.match(/\d+/);
+
+  const count =
+    countMatch
+      ? parseInt(countMatch[0])
+      : 1;
 
   for (const word in blocks) {
+
     if (message.includes(word)) {
+
       return {
         action: "mine",
         block: blocks[word],
@@ -34,8 +196,6 @@ module.exports = function parseCommand(message) {
     }
   }
 
-  if (message.includes("اجمع"))
-    return { action: "collect" };
 
   return null;
 };
